@@ -1,385 +1,343 @@
+'use strict';
+
 const el = id => document.getElementById(id);
+let state = freshState();
+let dirty = false;
+let busy = false;
+let audio = null;
+let audioURL = null;
+let epoch = 0;
+let released = false;
+
+function freshState() {
+	return {
+		name: 'My Locomotive', type: 'diesel', files: Object.create(null),
+		repeat: Object.fromEntries(PackCore.sets.map(([id, , repeat]) => [id, repeat]))
+	};
+}
+
+function message(text) {
+	el('result').textContent = text;
+}
+
+function changed() {
+	dirty = true;
+	el('project-status').textContent = 'Unsaved Changes';
+}
+
+function filename() {
+	return state.name.replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'ArduRail-Pack';
+}
+
+function download(blob, name) {
+	const url = URL.createObjectURL(blob), link = document.createElement('a');
+	link.href = url;
+	link.download = name;
+	document.body.appendChild(link);
+	link.click();
+	link.remove();
+	setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+async function operation(task) {
+	if (busy) return;
+	busy = true;
+	const controls = [...document.querySelectorAll('main input, main select, main button')];
+	const previous = controls.map(control => control.disabled);
+	controls.forEach(control => { control.disabled = true; });
+	stopPreview();
+	try {
+		await task();
+	} catch (error) {
+		message(error.message || 'The operation could not finish.');
+	} finally {
+		controls.forEach((control, index) => { control.disabled = previous[index]; });
+		busy = false;
+		updateType();
+	}
+}
+
+function stopPreview() {
+	epoch++;
+	if (audio) { audio.pause(); audio.onended = null; }
+	if (audioURL) URL.revokeObjectURL(audioURL);
+	audio = null;
+	audioURL = null;
+	released = false;
+	el('preview-status').textContent = 'Preview Stopped';
+}
+
+function playFile(file, next, token) {
+	if (token !== epoch) return;
+	if (audio) audio.pause();
+	if (audioURL) URL.revokeObjectURL(audioURL);
+	audioURL = URL.createObjectURL(file);
+	audio = new Audio(audioURL);
+	audio.volume = 0.25;
+	audio.onended = () => { if (token === epoch) next(); };
+	audio.onerror = () => {
+		if (token === epoch) { stopPreview(); message('Preview could not play this WAV.'); }
+	};
+	audio.play().catch(error => {
+		if (token === epoch) { stopPreview(); message('Preview: ' + error.message); }
+	});
+}
+
+async function previewSlot(id) {
+	const files = state.files[id] || [];
+	if (!files.length) { message('Choose a recording first.'); return; }
+	stopPreview();
+	const token = epoch;
+	try {
+		for (const file of files) await PackCore.inspect(file);
+		if (token !== epoch) return;
+		let index = 0;
+		const next = () => {
+			if (token !== epoch) return;
+			if (index === files.length) { stopPreview(); return; }
+			const file = files[index++];
+			el('preview-status').textContent = 'Playing: ' + file.name;
+			playFile(file, next, token);
+		};
+		next();
+	} catch (error) {
+		if (token === epoch) message(error.message);
+	}
+}
+
+async function previewSet(id) {
+	const clips = Object.fromEntries(['start', 'body', 'end'].map(phase => [phase, state.files[id + phase]?.[0]]));
+	if (!clips.body) { message('Choose a Middle / Single recording first.'); return; }
+	stopPreview();
+	const token = epoch, repeat = !!state.repeat[id];
+	try {
+		for (const file of Object.values(clips)) if (file) await PackCore.inspect(file);
+		if (token !== epoch) return;
+		const play = phase => {
+			if (token !== epoch) return;
+			if (!phase) { stopPreview(); return; }
+			el('preview-status').textContent = 'Playing ' + phase + ': ' + clips[phase].name;
+			playFile(clips[phase], () => play(PackCore.previewOrder(repeat, released, phase, !!clips.end)), token);
+		};
+		play(clips.start ? 'start' : 'body');
+	} catch (error) {
+		if (token === epoch) message(error.message);
+	}
+}
+
+function fileRow(id, title) {
+	const slot = PackCore.slots.find(item => item.id === id);
+	const row = document.createElement('div');
+	row.className = 'file-row';
+	const label = document.createElement('label');
+	label.htmlFor = id;
+	label.textContent = title;
+	const input = document.createElement('input');
+	input.type = 'file';
+	input.id = id;
+	input.accept = '.wav';
+	input.multiple = !!slot.multiple;
+	input.addEventListener('change', () => {
+		stopPreview();
+		const files = [...input.files];
+		if (files.length > (slot.multiple ? 8 : 1)) {
+			input.value = '';
+			message('Select at most eight chuffs in each band.');
+			return;
+		}
+		state.files[id] = files;
+		refreshName(id);
+		changed();
+	});
+	const names = document.createElement('span');
+	names.id = id + '-name';
+	names.className = 'filename';
+	const actions = document.createElement('div');
+	actions.className = 'file-actions';
+	for (const text of ['Play', 'Clear']) {
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.textContent = text;
+		button.setAttribute('aria-label', text + ' ' + title);
+		button.addEventListener('click', () => {
+			if (text === 'Play') { previewSlot(id); return; }
+			stopPreview();
+			delete state.files[id];
+			input.value = '';
+			refreshName(id);
+			changed();
+		});
+		actions.append(button);
+	}
+	row.append(label, input, actions, names);
+	return row;
+}
+
+function refreshName(id) {
+	const files = state.files[id] || [];
+	el(id + '-name').textContent = files.length ? files.map(file => file.name).join(', ') : 'No Recording Selected';
+}
+
+function section(parent, id, title, folded = false) {
+	const box = document.createElement(folded ? 'details' : 'fieldset');
+	box.id = id;
+	const heading = document.createElement(folded ? 'summary' : 'legend');
+	heading.textContent = title;
+	box.append(heading);
+	parent.append(box);
+	return box;
+}
+
+function render() {
+	const fields = el('fields');
+	fields.replaceChildren();
+	section(fields, 'background', 'Background Sound — Required').append(fileRow('idle', 'Idle / Steam Background — Required'));
+	const diesel = section(fields, 'diesel', 'Diesel Notches — Optional');
+	for (let n = 1; n <= 8; n++) diesel.append(fileRow('notch' + n, 'Notch ' + n));
+	const transitions = section(diesel, 'transitions', 'Notch Transitions — Optional', true);
+	for (let n = 1; n <= 8; n++) {
+		transitions.append(fileRow('up' + n, 'Up to Notch ' + n), fileRow('down' + n, 'Down from Notch ' + n));
+	}
+	const steam = section(fields, 'steam', 'Steam Chuffs');
+	const help = document.createElement('p');
+	help.textContent = 'Choose one to eight individual chuffs per speed band. Chuffs play in selection order. Missing faster bands reuse Low Speed. Adjust chuff rate in the locomotive app.';
+	steam.append(help, fileRow('low', 'Low Speed — Required'), fileRow('medium', 'Medium Speed — Optional'), fileRow('high', 'High Speed — Optional'));
+	for (const [id, label, canLoop, steamOnly] of PackCore.sets) {
+		const required = id === 'horn' || id === 'bell';
+		const box = section(fields, 'set-' + id, label + (required ? ' — Required' : ' — Optional'), !required && id !== 'dynamo');
+		if (steamOnly) box.dataset.steam = 'true';
+		if (canLoop) {
+			const label = document.createElement('label'), input = document.createElement('input');
+			input.type = 'checkbox';
+			input.id = id + '-repeat';
+			input.checked = state.repeat[id];
+			input.addEventListener('change', () => { state.repeat[id] = input.checked; changed(); });
+			label.append(input, ' Repeat Middle While Enabled');
+			box.append(label);
+		}
+		box.append(fileRow(id + 'start', 'Start — Optional'));
+		box.append(fileRow(id + 'body', 'Middle / Single Recording' + (required ? ' — Required' : '')));
+		box.append(fileRow(id + 'end', 'End — Optional'));
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.textContent = 'Play Full Sequence';
+		button.addEventListener('click', () => previewSet(id));
+		box.append(button);
+	}
+	const lifecycle = section(fields, 'lifecycle', 'Engine Start / Stop — Optional');
+	const help2 = document.createElement('p');
+	help2.textContent = 'These recordings play when engine sound switches on or off, for both Steam and Diesel.';
+	lifecycle.append(help2, fileRow('startup', 'Start Recording'), fileRow('shutdown', 'Stop Recording'));
+	section(fields, 'brakes', 'Brake Sounds — Optional').append(fileRow('apply', 'Brake Application'), fileRow('release', 'Brake Release'));
+	el('pack-name').value = state.name;
+	el('type').value = state.type;
+	for (const slot of PackCore.slots) refreshName(slot.id);
+	updateType();
+}
 
 function updateType() {
-    const steam = el('type').value === 'steam';
-
-    el('diesel').hidden = steam;
-    el('steam').hidden = !steam;
-
-    el('low').required = steam;
-    el('low').disabled = !steam;
-    el('medium').disabled = !steam;
-    el('high').disabled = !steam;
-
-    el('lifecycle-title').textContent = steam
-        ? 'Steam sound start / stop (optional)'
-        : 'Diesel engine start / stop (optional)';
+	const steam = state.type === 'steam';
+	el('diesel').hidden = steam;
+	el('steam').hidden = !steam;
+	for (const box of document.querySelectorAll('[data-steam]')) box.hidden = !steam;
+	el('lifecycle').querySelector('legend').textContent = steam
+		? 'Steam Sound Start / Stop — Optional' : 'Diesel Engine Start / Stop — Optional';
 }
 
-async function wavBytes(file) {
-    if (file.size > 64 * 1024 * 1024) {
-        throw new Error(`${file.name}: WAV exceeds 64 MiB.`);
-    }
-
-    const buffer = await file.arrayBuffer();
-    const view = new DataView(buffer);
-
-    function text(offset, length) {
-        return String.fromCharCode(
-            ...new Uint8Array(buffer, offset, length)
-        );
-    }
-
-    if (
-        buffer.byteLength < 12 ||
-        text(0, 4) !== 'RIFF' ||
-        text(8, 4) !== 'WAVE'
-    ) {
-        throw new Error(`${file.name}: not a WAV file.`);
-    }
-
-    const end = view.getUint32(4, true) + 8;
-
-    if (end < 12 || end > buffer.byteLength) {
-        throw new Error(`${file.name}: truncated WAV.`);
-    }
-
-    let formatFound = false;
-    let dataBytes = 0;
-
-    for (let position = 12; position < end;) {
-        if (position + 8 > end) {
-            throw new Error(`${file.name}: truncated chunk header.`);
-        }
-
-        const id = text(position, 4);
-        const size = view.getUint32(position + 4, true);
-        const start = position + 8;
-        const next = start + size + (size & 1);
-
-        if (next > end) {
-            throw new Error(`${file.name}: truncated WAV chunk.`);
-        }
-
-        if (id === 'fmt ') {
-            if (
-                formatFound ||
-                size < 16 ||
-                view.getUint16(start, true) !== 1 ||
-                view.getUint16(start + 2, true) !== 1 ||
-                view.getUint32(start + 4, true) !== 22050 ||
-                view.getUint32(start + 8, true) !== 44100 ||
-                view.getUint16(start + 12, true) !== 2 ||
-                view.getUint16(start + 14, true) !== 16
-            ) {
-                throw new Error(
-                    `${file.name}: export as WAV, 16-bit PCM, mono, 22,050 Hz.`
-                );
-            }
-
-            formatFound = true;
-        }
-
-        if (id === 'data') {
-            if (dataBytes || !size || (size & 1)) {
-                throw new Error(`${file.name}: invalid WAV audio data.`);
-            }
-
-            dataBytes = size;
-        }
-
-        position = next;
-    }
-
-    if (!formatFound || !dataBytes) {
-        throw new Error(`${file.name}: missing WAV format or audio data.`);
-    }
-
-    return dataBytes;
+async function saveProject() {
+	const meta = { format: 'ArduRail Sound Pack Project', version: 1, name: state.name, type: state.type, repeat: state.repeat, files: {} };
+	const entries = [];
+	let total = 0;
+	for (const slot of PackCore.slots) {
+		meta.files[slot.id] = [];
+		for (const [index, file] of (state.files[slot.id] || []).entries()) {
+			total += file.size;
+			if (total > PackArchive.LIMIT) throw Error('Project exceeds 128 MiB.');
+			const path = 'recordings/' + slot.id + '-' + index + '.wav';
+			meta.files[slot.id].push({ path, name: file.name });
+			entries.push({ path, blob: file });
+		}
+	}
+	entries.unshift({ path: 'project.json', blob: new Blob([JSON.stringify(meta, null, '\t')]) });
+	download(await PackArchive.create(entries), filename() + '.ardurail.zip');
+	dirty = false;
+	el('project-status').textContent = 'Project Saved';
+	message('Project saved with its original recordings. Open this project ZIP here to continue editing.');
 }
 
-async function makePack(getFile, type, repeats) {
-    if (type !== 'diesel' && type !== 'steam') {
-        throw new Error('Choose Diesel or Steam.');
-    }
-
-    const assets = [];
-    const lengths = [];
-    const files = [];
-    const filenames = new Map();
-
-    const labels = {
-        idle: 'an idle or steam background recording',
-        low: 'a low-speed chuff recording',
-        hornbody: 'a Horn/Whistle middle or single recording',
-        bellbody: 'a Bell middle or single recording'
-    };
-
-    async function add(key, required = false) {
-        const file = getFile(key);
-
-        if (!file) {
-            if (required) {
-                throw new Error(`Choose ${labels[key] || key}.`);
-            }
-
-            return -1;
-        }
-
-        if (
-            !file.name.endsWith('.wav') ||
-            !/^[A-Za-z0-9 _().-]+$/.test(file.name) ||
-            file.name.includes('..') ||
-            file.name.length >= 160
-        ) {
-            throw new Error(
-                `${file.name}: use a simple filename ending in lowercase .wav.`
-            );
-        }
-
-        const filenameKey = file.name.toLowerCase();
-        const existing = filenames.get(filenameKey);
-
-        if (existing) {
-            if (existing.file === file) {
-                return existing.index;
-            }
-
-            const original = new Uint8Array(
-                await existing.file.arrayBuffer()
-            );
-
-            const selected = new Uint8Array(
-                await file.arrayBuffer()
-            );
-
-            const identical =
-                original.length === selected.length &&
-                original.every((value, index) => value === selected[index]);
-
-            if (identical) {
-                return existing.index;
-            }
-
-            throw new Error(
-                `${file.name}: different recordings share this filename. ` +
-                'Rename them so each recording has a unique filename.'
-            );
-        }
-
-        const bytes = await wavBytes(file);
-        const index = assets.length;
-
-        assets.push({ path: file.name });
-        lengths.push(bytes);
-        files.push(file.name);
-
-        filenames.set(filenameKey, {
-            file,
-            index
-        });
-
-        return index;
-    }
-
-    const idle = await add('idle', true);
-    const loops = [idle];
-
-    for (let notch = 1; notch <= 8; notch++) {
-        const asset = type === 'diesel'
-            ? await add(`notch${notch}`)
-            : -1;
-
-        loops.push(asset < 0 ? idle : asset);
-    }
-
-    const sounds = [];
-
-    for (const id of ['horn', 'dynamo', 'notch', 'bell']) {
-        if (id === 'notch') {
-            sounds.push({
-                id,
-                entry: -1,
-                states: []
-            });
-
-            continue;
-        }
-
-        const required = id === 'horn' || id === 'bell';
-
-        const start = await add(`${id}start`);
-        const body = await add(`${id}body`, required);
-        const end = await add(`${id}end`);
-
-        if (body < 0 && (start >= 0 || end >= 0)) {
-            throw new Error(
-                `${id}: choose a middle or single recording.`
-            );
-        }
-
-        if (body < 0) {
-            sounds.push({
-                id,
-                entry: -1,
-                states: []
-            });
-
-            continue;
-        }
-
-        const states = [];
-
-        if (start >= 0) {
-            states.push({
-                asset: start,
-                next: 1,
-                released: -1
-            });
-        }
-
-        const middleState = states.length;
-
-        states.push({
-            asset: body,
-            next: repeats(id) ? middleState : -1,
-            released: -1
-        });
-
-        const endState = end >= 0 ? states.length : -1;
-
-        if (end >= 0) {
-            states.push({
-                asset: end,
-                next: -1,
-                released: -1
-            });
-        }
-
-        if (start >= 0) {
-            states[0].released = endState;
-        }
-
-        states[middleState].released = endState;
-
-        if (!repeats(id)) {
-            states[middleState].next = endState;
-        }
-
-        sounds.push({
-            id,
-            entry: 0,
-            states
-        });
-    }
-
-    const startup = await add('startup');
-    const shutdown = await add('shutdown');
-    const apply = await add('apply');
-    const release = await add('release');
-
-    const pack = {
-        schema: 1,
-        profile: 'esprail-rc',
-        sampleRate: 22050,
-        locomotiveType: type,
-        assets,
-        sounds,
-        engine: {
-            loops,
-            up: Array(8).fill(-1),
-            down: Array(8).fill(-1),
-            loopBoundaries: loops.map(asset => [lengths[asset]]),
-            startup,
-            shutdown
-        },
-        brakes: {
-            apply,
-            release
-        }
-    };
-
-    if (type === 'steam') {
-        const low = await add('low', true);
-        const medium = await add('medium');
-        const high = await add('high');
-
-        pack.steam = {
-            maxChuffsPerSecond: 12,
-            bands: [
-                [low],
-                [medium < 0 ? low : medium],
-                [high < 0 ? low : high]
-            ]
-        };
-    }
-
-    if (assets.length > 128) {
-        throw new Error('The pack exceeds the 128-recording limit.');
-    }
-
-    const totalBytes = lengths.reduce((sum, bytes) => sum + bytes, 0);
-
-    if (totalBytes > 512 * 1024 * 1024) {
-        throw new Error('The pack exceeds the 512 MiB audio limit.');
-    }
-
-    return {
-        pack,
-        files
-    };
+async function openProject(file) {
+	const entries = await PackArchive.open(file), json = entries.get('project.json');
+	if (!json || json.size > 65536) throw Error('Choose a saved project ZIP, not an exported SD sound pack.');
+	const meta = JSON.parse(await json.text());
+	if (meta.format !== 'ArduRail Sound Pack Project' || meta.version !== 1 ||
+		!['steam', 'diesel'].includes(meta.type) || typeof meta.name !== 'string' || meta.name.length > 100 ||
+		!meta.files || typeof meta.files !== 'object' || !meta.repeat || typeof meta.repeat !== 'object') throw Error('Invalid project settings.');
+	const next = freshState();
+	next.name = meta.name;
+	next.type = meta.type;
+	for (const [id] of PackCore.sets) {
+		if (typeof meta.repeat[id] !== 'boolean') throw Error('Invalid project repeat setting.');
+		next.repeat[id] = meta.repeat[id];
+	}
+	for (const slot of PackCore.slots) {
+		const files = meta.files[slot.id] || [];
+		if (!Array.isArray(files) || files.length > (slot.multiple ? 8 : 1)) throw Error('Invalid project recordings.');
+		next.files[slot.id] = [];
+		for (const item of files) {
+			if (!item || typeof item.name !== 'string' || item.name.length > 255 ||
+				typeof item.path !== 'string' || !item.path.startsWith('recordings/') || !entries.has(item.path)) throw Error('Missing project recording.');
+			next.files[slot.id].push(new File([entries.get(item.path)], item.name, { type: 'audio/wav' }));
+		}
+	}
+	if (dirty && !confirm('Replace the current unsaved project?')) return;
+	state = next;
+	dirty = false;
+	render();
+	el('project-status').textContent = 'Project Opened';
+	message('Project opened with all recordings restored.');
 }
 
-async function downloadManifest(event) {
-    event.preventDefault();
-
-    const button = event.submitter ||
-        el('builder').querySelector('button[type="submit"]');
-
-    button.disabled = true;
-    el('result').textContent = 'Checking recordings…';
-
-    try {
-        const { pack, files } = await makePack(
-            id => el(id).files[0],
-            el('type').value,
-            id => el(`${id}Repeat`).checked
-        );
-
-        const json = JSON.stringify(pack, null, 2) + '\n';
-
-        if (new TextEncoder().encode(json).length > 65536) {
-            throw new Error('The manifest exceeds the 64 KiB limit.');
-        }
-
-        const blob = new Blob([json], {
-            type: 'application/json'
-        });
-
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-
-        link.href = url;
-        link.download = 'manifest.json';
-
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-
-        setTimeout(() => URL.revokeObjectURL(url), 30000);
-
-        el('result').textContent =
-            'Manifest created. Copy manifest.json and these recordings ' +
-            'into /audio on the microSD card: ' +
-            files.join(', ');
-    } catch (error) {
-        el('result').textContent = error.message;
-    } finally {
-        button.disabled = false;
-    }
-}
-
-el('type').addEventListener('change', updateType);
-el('builder').addEventListener('submit', downloadManifest);
-
-updateType();
+el('pack-name').addEventListener('input', event => { state.name = event.target.value; changed(); });
+el('type').addEventListener('change', event => {
+	stopPreview();
+	state.type = event.target.value;
+	updateType();
+	changed();
+});
+el('new-project').addEventListener('click', () => {
+	if (dirty && !confirm('Discard unsaved changes and start a new project?')) return;
+	stopPreview();
+	state = freshState();
+	dirty = false;
+	render();
+	el('project-status').textContent = 'New Project';
+	message('Choose your recordings to begin.');
+});
+el('save-project').addEventListener('click', () => operation(saveProject));
+el('open-project').addEventListener('click', () => el('project-file').click());
+el('project-file').addEventListener('change', event => {
+	const file = event.target.files[0];
+	if (file) operation(() => openProject(file));
+	event.target.value = '';
+});
+el('export-pack').addEventListener('click', () => operation(async () => {
+	message('Validating recordings and creating ZIP…');
+	const { pack, entries, total } = await PackCore.build(state);
+	download(await PackArchive.create(entries), filename() + '-Sound-Pack.zip');
+	message('Exported ' + pack.assets.length + ' recordings (' + (total / 1048576).toFixed(1) + ' MiB). Copy audio and custom to the microSD root. Save Project separately to keep editable selections.');
+}));
+el('validate-pack').addEventListener('click', () => operation(async () => {
+	const { pack } = await PackCore.build(state);
+	message('Pack validated: ' + pack.assets.length + ' recordings. Ready to export.');
+}));
+el('release-preview').addEventListener('click', () => {
+	if (!audio) return;
+	released = true;
+	el('preview-status').textContent = 'Release Requested — Finishing Current Clip';
+});
+el('stop-preview').addEventListener('click', stopPreview);
+window.addEventListener('beforeunload', event => {
+	if (dirty) { event.preventDefault(); event.returnValue = ''; }
+});
+window.addEventListener('pagehide', stopPreview);
+render();
