@@ -1,59 +1,86 @@
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<title>Sound Packs | ArduRail</title>
-		<link rel="stylesheet" href="style.css">
-	</head>
-	<body>
-		<div id="wrapper">
-			<header>
-				<h1>ArduRail</h1>
-				<p>Locomotive control and sound</p>
-			</header>
-			<div class="content">
-				<nav aria-label="Main navigation">
-					<ul>
-						<li><a href="index.html">Home</a></li>
-						<li><a href="windows.html">Windows</a></li>
-						<li><a href="android.html">Android</a></li>
-						<li><a href="firmware.html">ESP32 Firmware</a></li>
-						<li><a href="sound-packs.html" aria-current="page">Sound Packs</a></li>
-						<li><a href="pack-builder.html">Sound Pack Maker</a></li>
-						<li><a href="wiring.html">Wiring</a></li>
-						<li><a href="https://github.com/AverageRPGCharacter/ArduRail">GitHub</a></li>
-					</ul>
-				</nav>
-				<main>
-					<h2>Create a Sound Pack</h2>
-					<p>A pack contains your WAV recordings and an audio/manifest.json file that assigns them to locomotive functions. There are no required recording names: the manifest connects each file to its job.</p>
-					<h3>1. Prepare Your Recordings</h3>
-					<p>Export every recording as <strong>WAV, signed 16-bit PCM, mono, 22,050 Hz</strong>. MP3, stereo and floating-point WAV are not supported. Trim unwanted silence. For loops, choose clean boundaries and preview the join.</p>
-					<h3>2. Build a Basic Pack</h3>
-					<p><a class="button" href="pack-builder.html">Open Sound Pack Maker</a></p>
-					<p>Choose Steam or Diesel in the Sound Pack Maker. Select your recordings, validate the pack, then export the complete Sound Pack ZIP. It creates the manifest and folders automatically without uploading or altering recordings.</p>
-					<p>Diesel needs an idle recording. You can add up to eight notch loops; missing notches reuse idle. Steam needs an individual chuff recording; optional medium/high-speed recordings can differ. Steam packs also need a background recording for the engine map: use your own stationary recording, or a silent WAV exported from your audio editor.</p>
-					<h3>3. Copy to the microSD Card</h3>
-					<pre>audio/manifest.json
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Sound Packs | ArduRail</title>
+	<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+	<div id="wrapper">
+		<header>
+			<h1>ArduRail</h1>
+			<p>Locomotive control and sound</p>
+		</header>
+		<div class="content">
+			<nav aria-label="Main navigation">
+				<ul>
+					<li><a href="index.html">Home</a></li>
+					<li><a href="windows.html">Windows</a></li>
+					<li><a href="android.html">Android</a></li>
+					<li><a href="firmware.html">ESP32 Firmware</a></li>
+					<li><a href="sound-packs.html" aria-current="page">Sound Packs</a></li>
+					<li><a href="pack-builder.html">Sound Pack Maker</a></li>
+					<li><a href="wiring.html">Wiring</a></li>
+					<li><a href="https://github.com/AverageRPGCharacter/ArduRail">GitHub</a></li>
+				</ul>
+			</nav>
+			<main>
+				<h2>Create a Sound Pack</h2>
+				<p>A pack contains your WAV recordings and an audio/manifest.json file that assigns them to locomotive
+					functions. There are no required recording names: the manifest connects each file to its job.</p>
+				<h3>1. Prepare Your Recordings</h3>
+				<p>Export every recording as <strong>WAV, signed 16-bit PCM, mono, 22,050 Hz</strong>. MP3, stereo and
+					floating-point WAV are not supported. Trim unwanted silence. For loops, choose clean boundaries and
+					preview the join.</p>
+				<h3>2. Build a Basic Pack</h3>
+				<p><a class="button" href="pack-builder.html">Open Sound Pack Maker</a></p>
+				<p>Choose Steam or Diesel in the Sound Pack Maker. Select your recordings, validate the pack, then
+					export the complete Sound Pack ZIP. It creates the manifest and folders automatically without
+					uploading or altering recordings.</p>
+				<p>Diesel needs an idle recording. You can add up to eight notch loops; missing notches reuse idle.
+					Steam needs an individual chuff recording; optional medium/high-speed recordings can differ. Steam
+					packs also need a background recording for the engine map: use your own stationary recording, or a
+					silent WAV exported from your audio editor.</p>
+				<h3>3. Copy to the microSD Card</h3>
+				<pre>audio/manifest.json
 audio/notch/idle-1.wav
 audio/horn/hornbody-1.wav
 audio/bell/bellbody-1.wav
 custom/</pre>
-					<p>Copy the exported audio and custom folders onto the microSD root. Do not nest them inside another pack folder. Preserve existing custom recordings. Only one active pack is loaded.</p>
-					<h3>Simple Playback</h3>
-					<p>A single recording can play once or repeat. A start / middle / end set plays its start once, repeats its middle while enabled, then plays its ending when released. The Sound Pack Maker supports these sets for Horn/Whistle, Bell, Dynamo and accessory sounds. Horn/Whistle and Bell require Middle / Single recordings; their Start and End clips are optional.</p>
-					<p>In this simple format, release is checked at the end of the current clip. Short middle clips give faster release response; a long loop will finish before the ending begins. Releasing during a start finishes that clip, then goes to the ending if supplied.</p>
-					<h3>Steam and Diesel</h3>
-					<p>Steam chuffs follow estimated motion. Select one to eight individual chuffs per speed band; they play in selection order. Adjust Maximum Chuffs Per Second in locomotive Settings. Diesel uses idle and notch loops with optional upward/downward transition recordings.</p>
-					<h3>Extra Functions</h3>
-					<p>Put personal WAV files in <strong>/custom</strong> on the card. Connect the app, open Functions → Add Function, select Audio and choose the files. A single recording uses the middle/body selection. A repeating set can also have optional start and end recordings. Custom audio must use the same WAV format.</p>
-					<p>The maker supports coupling, sanding and Steam accessories including air pumps, boiler steam, water fill and coal loading. Water Fill and Coal Loading are manual functions. Configure supported automatic events and individual volumes in the locomotive app.</p>
-					<h3>Testing</h3>
-					<p>Safely eject the card, insert it with power off, then restart the locomotive. Connect the app and test each sound at a low master volume. If a pack will not load, check the serial log, exact filenames, WAV format and manifest location. Changing packs may change pack-specific saved function settings. Normal firmware updates do not require replacing the pack.</p>
-				</main>
-			</div>
-			<footer>ArduRail · Evan Greis</footer>
+				<p>Copy the exported audio and custom folders onto the microSD root. Do not nest them inside another
+					pack folder. Preserve existing custom recordings. Only one active pack is loaded.</p>
+				<h3>Simple Playback</h3>
+				<p>A single recording can play once or repeat. A start / middle / end set plays its start once, repeats
+					its middle while enabled, then plays its ending when released. The Sound Pack Maker supports these
+					sets for Horn/Whistle, Bell, Dynamo and accessory sounds. Horn/Whistle and Bell require Middle /
+					Single recordings; their Start and End clips are optional.</p>
+				<p>In this simple format, release is checked at the end of the current clip. Short middle clips give
+					faster release response; a long loop will finish before the ending begins. Releasing during a start
+					finishes that clip, then goes to the ending if supplied.</p>
+				<h3>Steam and Diesel</h3>
+				<p>Steam chuffs follow estimated motion. Select one to eight individual chuffs per speed band; they play
+					in selection order. Adjust Maximum Chuffs Per Second in locomotive Settings. Diesel uses idle and
+					notch loops with optional upward/downward transition recordings.</p>
+				<h3>Extra Functions</h3>
+				<p>Put personal WAV files in <strong>/custom</strong> on the card. Connect the app, open Functions → Add
+					Function, select Audio and choose the files. A single recording uses the middle/body selection. A
+					repeating set can also have optional start and end recordings. Custom audio must use the same WAV
+					format.</p>
+				<p>The maker supports coupling, sanding and Steam accessories including air pumps, boiler steam, water
+					fill and coal loading. Water Fill and Coal Loading are manual functions. Configure supported
+					automatic events and individual volumes in the locomotive app.</p>
+				<h3>Testing</h3>
+				<p>Safely eject the card, insert it with power off, then restart the locomotive. Connect the app and
+					test each sound at a low master volume. If a pack will not load, check the serial log, exact
+					filenames, WAV format and manifest location. Changing packs may change pack-specific saved function
+					settings. Normal firmware updates do not require replacing the pack.</p>
+			</main>
 		</div>
-	</body>
+		<footer>ArduRail · Evan Greis</footer>
+	</div>
+</body>
+
 </html>

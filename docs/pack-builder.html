@@ -1,78 +1,97 @@
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<title>Sound Pack Maker | ArduRail</title>
-		<link rel="stylesheet" href="style.css">
-		<link rel="stylesheet" href="pack-maker.css">
-	</head>
-	<body>
-		<div id="wrapper">
-			<header>
-				<h1>ArduRail</h1>
-				<p>Locomotive control and sound</p>
-			</header>
-			<div class="content">
-				<nav aria-label="Main navigation">
-					<ul>
-						<li><a href="index.html">Home</a></li>
-						<li><a href="windows.html">Windows</a></li>
-						<li><a href="android.html">Android</a></li>
-						<li><a href="firmware.html">ESP32 Firmware</a></li>
-						<li><a href="sound-packs.html">Sound Packs</a></li>
-						<li><a href="pack-builder.html" aria-current="page">Sound Pack Maker</a></li>
-						<li><a href="wiring.html">Wiring</a></li>
-						<li><a href="https://github.com/AverageRPGCharacter/ArduRail">GitHub</a></li>
-					</ul>
-				</nav>
-				<main>
-					<h2>Sound Pack Maker</h2>
-					<p>Create a complete Steam or Diesel pack from your own recordings. Processing stays in your browser; nothing is uploaded.</p>
-					<p>Use WAV, signed 16-bit PCM, mono, 22,050 Hz. Up to 128 MiB per archive. Recordings are copied unchanged.</p>
-					<div class="project-actions">
-						<button id="new-project" type="button">New Project</button>
-						<button id="open-project" type="button">Open Project</button>
-						<button id="save-project" type="button">Save Project</button>
-						<input type="file" id="project-file" accept=".zip" hidden="">
-					</div>
-					<p id="project-status">New Project</p>
-					<label for="pack-name">Pack Name</label>
-					<input id="pack-name" type="text" maxlength="100" value="My Locomotive">
-					<label for="type">Locomotive Type</label>
-					<select id="type"><option value="diesel">Diesel</option><option value="steam">Steam</option></select>
-					<details>
-						<summary>How to Use the Maker</summary>
-						<ol>
-							<li>Choose Steam or Diesel and add your idle or background recording.</li>
-							<li>Add the required Horn/Whistle and Bell Middle / Single recordings. Start and End clips are optional.</li>
-							<li>Add Diesel notch loops or Steam chuffs. Steam requires at least one Low Speed chuff. Missing Diesel notches reuse idle.</li>
-							<li>Add optional accessories, engine start/stop and brakes.</li>
-							<li>Use Play or Play Full Sequence to preview at 25% volume. Repeating sequences continue until Release Preview; Stop Preview stops immediately.</li>
-							<li>Validate and Export Sound Pack ZIP. Extract its audio and custom folders onto the microSD root. Preserve your existing custom recordings.</li>
-							<li>Save Project to keep an editable ZIP containing every selected original recording. Open Project restores it without selecting files again. An SD sound pack ZIP is a separate export.</li>
-						</ol>
-						<p>For faster release response, use short middle loops. Release finishes the current clip, then takes the ending. Steam start/stop recordings control background sound; chuffs follow motion separately. Without a Steam background recording, export your own silent WAV from an audio editor.</p>
-						<p>Coupler, Coupling and Uncoupling are one-shot sounds. Water Fill and Coal Loading are manual functions. Other supported accessory automation and per-sound volume can be adjusted in the locomotive app.</p>
-					</details>
-					<div class="preview-toolbar" role="region" aria-label="Audio Preview">
-						<button id="release-preview" type="button">Release Preview</button>
-						<button id="stop-preview" type="button">Stop Preview</button>
-						<span id="preview-status" role="status">Preview Stopped</span>
-					</div>
-					<div id="fields"></div>
-					<div class="export-actions">
-						<button id="validate-pack" type="button">Validate Pack</button>
-						<button id="export-pack" type="button">Export Sound Pack ZIP</button>
-					</div>
-					<p id="result" role="status" aria-live="polite">Choose your recordings to begin.</p>
-					<p><a href="sound-packs.html">Read the Sound Pack Guide</a></p>
-					<script src="pack-archive.js" defer="defer"></script>
-					<script src="pack-core.js" defer="defer"></script>
-					<script src="pack-builder.js" defer="defer"></script>
-				</main>
-			</div>
-			<footer>ArduRail · Evan Greis</footer>
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Sound Pack Maker | ArduRail</title>
+	<link rel="stylesheet" href="style.css">
+	<link rel="stylesheet" href="pack-maker.css">
+</head>
+
+<body>
+	<div id="wrapper">
+		<header>
+			<h1>ArduRail</h1>
+			<p>Locomotive control and sound</p>
+		</header>
+		<div class="content">
+			<nav aria-label="Main navigation">
+				<ul>
+					<li><a href="index.html">Home</a></li>
+					<li><a href="windows.html">Windows</a></li>
+					<li><a href="android.html">Android</a></li>
+					<li><a href="firmware.html">ESP32 Firmware</a></li>
+					<li><a href="sound-packs.html">Sound Packs</a></li>
+					<li><a href="pack-builder.html" aria-current="page">Sound Pack Maker</a></li>
+					<li><a href="wiring.html">Wiring</a></li>
+					<li><a href="https://github.com/AverageRPGCharacter/ArduRail">GitHub</a></li>
+				</ul>
+			</nav>
+			<main>
+				<h2>Sound Pack Maker</h2>
+				<p>Create a complete Steam or Diesel pack from your own recordings. Processing stays in your browser;
+					nothing is uploaded.</p>
+				<p>Use WAV, signed 16-bit PCM, mono, 22,050 Hz. Up to 128 MiB per archive. Recordings are copied
+					unchanged.</p>
+				<div class="project-actions">
+					<button id="new-project" type="button">New Project</button>
+					<button id="open-project" type="button">Open Project</button>
+					<button id="save-project" type="button">Save Project</button>
+					<input type="file" id="project-file" accept=".zip" hidden="">
+				</div>
+				<p id="project-status">New Project</p>
+				<label for="pack-name">Pack Name</label>
+				<input id="pack-name" type="text" maxlength="100" value="My Locomotive">
+				<label for="type">Locomotive Type</label>
+				<select id="type">
+					<option value="diesel">Diesel</option>
+					<option value="steam">Steam</option>
+				</select>
+				<details>
+					<summary>How to Use the Maker</summary>
+					<ol>
+						<li>Choose Steam or Diesel and add your idle or background recording.</li>
+						<li>Add the required Horn/Whistle and Bell Middle / Single recordings. Start and End clips are
+							optional.</li>
+						<li>Add Diesel notch loops or Steam chuffs. Steam requires at least one Low Speed chuff. Missing
+							Diesel notches reuse idle.</li>
+						<li>Add optional accessories, engine start/stop and brakes.</li>
+						<li>Use Play or Play Full Sequence to preview at 25% volume. Repeating sequences continue until
+							Release Preview; Stop Preview stops immediately.</li>
+						<li>Validate and Export Sound Pack ZIP. Extract its audio and custom folders onto the microSD
+							root. Preserve your existing custom recordings.</li>
+						<li>Save Project to keep an editable ZIP containing every selected original recording. Open
+							Project restores it without selecting files again. An SD sound pack ZIP is a separate
+							export.</li>
+					</ol>
+					<p>For faster release response, use short middle loops. Release finishes the current clip, then
+						takes the ending. Steam start/stop recordings control background sound; chuffs follow motion
+						separately. Without a Steam background recording, export your own silent WAV from an audio
+						editor.</p>
+					<p>Coupler, Coupling and Uncoupling are one-shot sounds. Water Fill and Coal Loading are manual
+						functions. Other supported accessory automation and per-sound volume can be adjusted in the
+						locomotive app.</p>
+				</details>
+				<div class="preview-toolbar" role="region" aria-label="Audio Preview">
+					<button id="release-preview" type="button">Release Preview</button>
+					<button id="stop-preview" type="button">Stop Preview</button>
+					<span id="preview-status" role="status">Preview Stopped</span>
+				</div>
+				<div id="fields"></div>
+				<div class="export-actions">
+					<button id="validate-pack" type="button">Validate Pack</button>
+					<button id="export-pack" type="button">Export Sound Pack ZIP</button>
+				</div>
+				<p id="result" role="status" aria-live="polite">Choose your recordings to begin.</p>
+				<p><a href="sound-packs.html">Read the Sound Pack Guide</a></p>
+				<script src="pack-archive.js" defer="defer"></script>
+				<script src="pack-core.js" defer="defer"></script>
+				<script src="pack-builder.js" defer="defer"></script>
+			</main>
 		</div>
-	</body>
+		<footer>ArduRail · Evan Greis</footer>
+	</div>
+</body>
+
 </html>
