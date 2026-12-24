@@ -1,8 +1,385 @@
-const el=id=>document.getElementById(id);
-el('type').addEventListener('change',()=>{el('diesel').hidden=el('type').value!=='diesel';el('steam').hidden=el('type').value!=='steam';});
-async function wavBytes(file){const b=await file.arrayBuffer(),v=new DataView(b),str=(p,n)=>String.fromCharCode(...new Uint8Array(b,p,n));if(b.byteLength<12||str(0,4)!=='RIFF'||str(8,4)!=='WAVE')throw Error(file.name+': not a WAV');const end=v.getUint32(4,true)+8;if(end>b.byteLength)throw Error(file.name+': truncated WAV');let format=false,bytes=0;for(let p=12;p<end;){if(p+8>end)throw Error('Truncated chunk');const n=v.getUint32(p+4,true),start=p+8,next=start+n+(n&1);if(next>end)throw Error('Truncated chunk');const id=str(p,4);if(id==='fmt '){if(format||n<16||v.getUint16(start,true)!==1||v.getUint16(start+2,true)!==1||v.getUint32(start+4,true)!==22050||v.getUint32(start+8,true)!==44100||v.getUint16(start+12,true)!==2||v.getUint16(start+14,true)!==16)throw Error(file.name+': export PCM16 mono 22050 Hz');format=true;}if(id==='data'){if(bytes||!n||(n&1))throw Error('Invalid audio data');bytes=n;}p=next;}if(!format||!bytes)throw Error('Missing WAV format/data');if(b.byteLength>64*1024*1024)throw Error('WAV exceeds 64 MiB');return bytes;}
-async function makePack(getFile,type,repeats){const assets=[],lengths=[],names=new Map(),files=[];async function add(key,required=false){const f=getFile(key);if(!f){if(required)throw Error('Choose '+key+' recording');return -1;}if(!/^[A-Za-z0-9 _().-]+\.wav$/i.test(f.name)||f.name.includes('..'))throw Error('Use a simple WAV filename: '+f.name);if(names.has(f.name.toLowerCase())){const old=names.get(f.name.toLowerCase());if(old.file!==f)throw Error('Duplicate filename: '+f.name+'; rename the recordings so filenames are unique');return old.index;}const bytes=await wavBytes(f),index=assets.length;assets.push({path:f.name});lengths.push(bytes);files.push(f.name);names.set(f.name.toLowerCase(),{file:f,index});return index;}
-const idle=await add('idle',true),loops=[idle];for(let i=1;i<=8;i++){const a=type==='diesel'?await add('notch'+i):-1;loops.push(a<0?idle:a);}const sounds=[];for(const id of ['horn','dynamo','notch','bell']){if(id==='notch'){sounds.push({id,entry:-1,states:[]});continue;}const start=await add(id+'start'),body=await add(id+'body'),end=await add(id+'end');if(body<0&&(start>=0||end>=0))throw Error(id+': choose a middle/body recording');if(body<0){sounds.push({id,entry:-1,states:[]});continue;}const states=[];if(start>=0)states.push({asset:start,next:1,released:-1});const middle=states.length;states.push({asset:body,next:repeats(id)?middle:-1,released:-1});const ending=end>=0?states.length:-1;if(end>=0)states.push({asset:end,next:-1,released:-1});if(start>=0)states[0].released=ending;states[middle].released=ending;if(!repeats(id))states[middle].next=ending;sounds.push({id,entry:0,states});}
-const startup=await add('startup'),shutdown=await add('shutdown'),apply=await add('apply'),release=await add('release');const pack={schema:1,profile:'esprail-rc',sampleRate:22050,locomotiveType:type,assets,sounds,engine:{loops,up:Array(8).fill(-1),down:Array(8).fill(-1),loopBoundaries:loops.map(a=>[lengths[a]]),startup,shutdown},brakes:{apply,release}};if(type==='steam'){const low=await add('low',true),medium=await add('medium'),high=await add('high');pack.steam={maxChuffsPerSecond:12,bands:[[low],[medium<0?low:medium],[high<0?low:high]]};}return {pack,files};}
-if(typeof module!=='undefined')module.exports={makePack,wavBytes};
-el('builder').addEventListener('submit',async event=>{event.preventDefault();const button=event.submitter;button.disabled=true;try{const {pack,files}=await makePack(id=>el(id).files[0],el('type').value,id=>el(id+'Repeat').checked);const url=URL.createObjectURL(new Blob([JSON.stringify(pack,null,2)+'\n'],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='manifest.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);el('result').textContent='Manifest created. Copy it and these recordings into /audio: '+files.join(', ');}catch(e){el('result').textContent=e.message;}finally{button.disabled=false;}});
+const el = id => document.getElementById(id);
+
+function updateType() {
+	const steam = el('type').value === 'steam';
+
+	el('diesel').hidden = steam;
+	el('steam').hidden = !steam;
+
+	el('low').required = steam;
+	el('low').disabled = !steam;
+	el('medium').disabled = !steam;
+	el('high').disabled = !steam;
+
+	el('lifecycle-title').textContent = steam
+		? 'Steam sound start / stop (optional)'
+		: 'Diesel engine start / stop (optional)';
+}
+
+async function wavBytes(file) {
+	if (file.size > 64 * 1024 * 1024) {
+		throw new Error(`${file.name}: WAV exceeds 64 MiB.`);
+	}
+
+	const buffer = await file.arrayBuffer();
+	const view = new DataView(buffer);
+
+	function text(offset, length) {
+		return String.fromCharCode(
+			...new Uint8Array(buffer, offset, length)
+		);
+	}
+
+	if (
+		buffer.byteLength < 12 ||
+		text(0, 4) !== 'RIFF' ||
+		text(8, 4) !== 'WAVE'
+	) {
+		throw new Error(`${file.name}: not a WAV file.`);
+	}
+
+	const end = view.getUint32(4, true) + 8;
+
+	if (end < 12 || end > buffer.byteLength) {
+		throw new Error(`${file.name}: truncated WAV.`);
+	}
+
+	let formatFound = false;
+	let dataBytes = 0;
+
+	for (let position = 12; position < end;) {
+		if (position + 8 > end) {
+			throw new Error(`${file.name}: truncated chunk header.`);
+		}
+
+		const id = text(position, 4);
+		const size = view.getUint32(position + 4, true);
+		const start = position + 8;
+		const next = start + size + (size & 1);
+
+		if (next > end) {
+			throw new Error(`${file.name}: truncated WAV chunk.`);
+		}
+
+		if (id === 'fmt ') {
+			if (
+				formatFound ||
+				size < 16 ||
+				view.getUint16(start, true) !== 1 ||
+				view.getUint16(start + 2, true) !== 1 ||
+				view.getUint32(start + 4, true) !== 22050 ||
+				view.getUint32(start + 8, true) !== 44100 ||
+				view.getUint16(start + 12, true) !== 2 ||
+				view.getUint16(start + 14, true) !== 16
+			) {
+				throw new Error(
+					`${file.name}: export as WAV, 16-bit PCM, mono, 22,050 Hz.`
+				);
+			}
+
+			formatFound = true;
+		}
+
+		if (id === 'data') {
+			if (dataBytes || !size || (size & 1)) {
+				throw new Error(`${file.name}: invalid WAV audio data.`);
+			}
+
+			dataBytes = size;
+		}
+
+		position = next;
+	}
+
+	if (!formatFound || !dataBytes) {
+		throw new Error(`${file.name}: missing WAV format or audio data.`);
+	}
+
+	return dataBytes;
+}
+
+async function makePack(getFile, type, repeats) {
+	if (type !== 'diesel' && type !== 'steam') {
+		throw new Error('Choose Diesel or Steam.');
+	}
+
+	const assets = [];
+	const lengths = [];
+	const files = [];
+	const filenames = new Map();
+
+	const labels = {
+		idle: 'an idle or steam background recording',
+		low: 'a low-speed chuff recording',
+		hornbody: 'a Horn/Whistle middle or single recording',
+		bellbody: 'a Bell middle or single recording'
+	};
+
+	async function add(key, required = false) {
+		const file = getFile(key);
+
+		if (!file) {
+			if (required) {
+				throw new Error(`Choose ${labels[key] || key}.`);
+			}
+
+			return -1;
+		}
+
+		if (
+			!file.name.endsWith('.wav') ||
+			!/^[A-Za-z0-9 _().-]+$/.test(file.name) ||
+			file.name.includes('..') ||
+			file.name.length >= 160
+		) {
+			throw new Error(
+				`${file.name}: use a simple filename ending in lowercase .wav.`
+			);
+		}
+
+		const filenameKey = file.name.toLowerCase();
+		const existing = filenames.get(filenameKey);
+
+		if (existing) {
+			if (existing.file === file) {
+				return existing.index;
+			}
+
+			const original = new Uint8Array(
+				await existing.file.arrayBuffer()
+			);
+
+			const selected = new Uint8Array(
+				await file.arrayBuffer()
+			);
+
+			const identical =
+				original.length === selected.length &&
+				original.every((value, index) => value === selected[index]);
+
+			if (identical) {
+				return existing.index;
+			}
+
+			throw new Error(
+				`${file.name}: different recordings share this filename. ` +
+				'Rename them so each recording has a unique filename.'
+			);
+		}
+
+		const bytes = await wavBytes(file);
+		const index = assets.length;
+
+		assets.push({ path: file.name });
+		lengths.push(bytes);
+		files.push(file.name);
+
+		filenames.set(filenameKey, {
+			file,
+			index
+		});
+
+		return index;
+	}
+
+	const idle = await add('idle', true);
+	const loops = [idle];
+
+	for (let notch = 1; notch <= 8; notch++) {
+		const asset = type === 'diesel'
+			? await add(`notch${notch}`)
+			: -1;
+
+		loops.push(asset < 0 ? idle : asset);
+	}
+
+	const sounds = [];
+
+	for (const id of ['horn', 'dynamo', 'notch', 'bell']) {
+		if (id === 'notch') {
+			sounds.push({
+				id,
+				entry: -1,
+				states: []
+			});
+
+			continue;
+		}
+
+		const required = id === 'horn' || id === 'bell';
+
+		const start = await add(`${id}start`);
+		const body = await add(`${id}body`, required);
+		const end = await add(`${id}end`);
+
+		if (body < 0 && (start >= 0 || end >= 0)) {
+			throw new Error(
+				`${id}: choose a middle or single recording.`
+			);
+		}
+
+		if (body < 0) {
+			sounds.push({
+				id,
+				entry: -1,
+				states: []
+			});
+
+			continue;
+		}
+
+		const states = [];
+
+		if (start >= 0) {
+			states.push({
+				asset: start,
+				next: 1,
+				released: -1
+			});
+		}
+
+		const middleState = states.length;
+
+		states.push({
+			asset: body,
+			next: repeats(id) ? middleState : -1,
+			released: -1
+		});
+
+		const endState = end >= 0 ? states.length : -1;
+
+		if (end >= 0) {
+			states.push({
+				asset: end,
+				next: -1,
+				released: -1
+			});
+		}
+
+		if (start >= 0) {
+			states[0].released = endState;
+		}
+
+		states[middleState].released = endState;
+
+		if (!repeats(id)) {
+			states[middleState].next = endState;
+		}
+
+		sounds.push({
+			id,
+			entry: 0,
+			states
+		});
+	}
+
+	const startup = await add('startup');
+	const shutdown = await add('shutdown');
+	const apply = await add('apply');
+	const release = await add('release');
+
+	const pack = {
+		schema: 1,
+		profile: 'esprail-rc',
+		sampleRate: 22050,
+		locomotiveType: type,
+		assets,
+		sounds,
+		engine: {
+			loops,
+			up: Array(8).fill(-1),
+			down: Array(8).fill(-1),
+			loopBoundaries: loops.map(asset => [lengths[asset]]),
+			startup,
+			shutdown
+		},
+		brakes: {
+			apply,
+			release
+		}
+	};
+
+	if (type === 'steam') {
+		const low = await add('low', true);
+		const medium = await add('medium');
+		const high = await add('high');
+
+		pack.steam = {
+			maxChuffsPerSecond: 12,
+			bands: [
+				[low],
+				[medium < 0 ? low : medium],
+				[high < 0 ? low : high]
+			]
+		};
+	}
+
+	if (assets.length > 128) {
+		throw new Error('The pack exceeds the 128-recording limit.');
+	}
+
+	const totalBytes = lengths.reduce((sum, bytes) => sum + bytes, 0);
+
+	if (totalBytes > 512 * 1024 * 1024) {
+		throw new Error('The pack exceeds the 512 MiB audio limit.');
+	}
+
+	return {
+		pack,
+		files
+	};
+}
+
+async function downloadManifest(event) {
+	event.preventDefault();
+
+	const button = event.submitter ||
+		el('builder').querySelector('button[type="submit"]');
+
+	button.disabled = true;
+	el('result').textContent = 'Checking recordings…';
+
+	try {
+		const { pack, files } = await makePack(
+			id => el(id).files[0],
+			el('type').value,
+			id => el(`${id}Repeat`).checked
+		);
+
+		const json = JSON.stringify(pack, null, 2) + '\n';
+
+		if (new TextEncoder().encode(json).length > 65536) {
+			throw new Error('The manifest exceeds the 64 KiB limit.');
+		}
+
+		const blob = new Blob([json], {
+			type: 'application/json'
+		});
+
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement('a');
+
+		link.href = url;
+		link.download = 'manifest.json';
+
+		document.body.appendChild(link);
+		link.click();
+		link.remove();
+
+		setTimeout(() => URL.revokeObjectURL(url), 30000);
+
+		el('result').textContent =
+			'Manifest created. Copy manifest.json and these recordings ' +
+			'into /audio on the microSD card: ' +
+			files.join(', ');
+	} catch (error) {
+		el('result').textContent = error.message;
+	} finally {
+		button.disabled = false;
+	}
+}
+
+el('type').addEventListener('change', updateType);
+el('builder').addEventListener('submit', downloadManifest);
+
+updateType();
