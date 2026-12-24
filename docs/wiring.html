@@ -1,197 +1,260 @@
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<title>Wiring | ArduRail</title>
-		<link rel="stylesheet" href="style.css">
-		<style>
-			figure { margin: 1em 0; }
-			figure img { display: block; width: 100%; height: auto; border: 1px solid #ccc; }
-			figcaption { font-size: .9em; margin-top: .5em; }
-			.table-wrap { overflow-x: auto; }
-			table { border-collapse: collapse; width: 100%; margin: 1em 0; }
-			th, td { border: 1px solid #ccc; padding: .5em; text-align: left; }
-			.note { border-left: 3px solid #555; padding: .7em 1em; background: #f5f5f5; }
-		</style>
-	</head>
-	<body>
-		<div id="wrapper">
-			<header>
-				<h1>ArduRail</h1>
-				<p>Locomotive control and sound</p>
-			</header>
-			<div class="content">
-				<nav aria-label="Main navigation">
-					<ul>
-						<li><a href="index.html">Home</a></li>
-						<li><a href="windows.html">Windows</a></li>
-						<li><a href="android.html">Android</a></li>
-						<li><a href="firmware.html">ESP32 firmware</a></li>
-						<li><a href="sound-packs.html">Sound Packs</a></li>
-						<li><a href="wiring.html" aria-current="page">Wiring</a></li>
-						<li><a href="https://github.com/AverageRPGCharacter/ArduRail">GitHub</a></li>
-					</ul>
-				</nav>
-				<main>
-					<h2>Wiring</h2>
-					<p>This guide uses the ArduRail ESP32-S3-CAM configuration, an IBT-2 motor driver and a MAX98357A I2S amplifier. GPIO numbers refer to the board's pin labels, not physical pin positions. The camera must be disconnected for this configuration.</p>
-					<figure>
-						<a id="diagram-link" href="images/PMT-Wiring-Diagram.jpg"><img id="wiring-diagram" src="images/PMT-Wiring-Diagram.jpg" alt="ArduRail wiring diagram showing the battery, on/off switch, 5 V converter, ESP32-S3, IBT-2 motor driver, amplifier, speaker and headlights."></a>
-						<figcaption>Click the diagram to open the full-size image. Follow the connection tables and corrections below when assembling the circuit.</figcaption>
-					</figure>
-					<p class="note"><strong>Diagram corrections:</strong> The small box attached to M+ and M− represents the motor. Each bare LED needs its own series resistor, although these are not drawn. I didn't on my warm white LEDS but on Red/Green LEDS I did. It will be explained eventually. Add a suitable battery fuse close to battery positive, though I have not on my models.</p>
-					<h3>1. Battery and on/off switch</h3>
-					<p>Disconnect the battery before wiring. Connect battery positive through a fuse and a DC-rated on/off switch. After the switch, split positive to IBT-2 B+ and the buck converter's positive input. This lets the switch turn off both the motor supply and electronics. Select the fuse, switch and wire size for the locomotive's current requirements.</p>
-					<p>Connect battery negative to IBT-2 B− and the converter's negative input. Check the battery's fully charged voltage, the motor rating and the converter's input rating. The BTS7960 operating limit is 27.5 V; a nominal 24 V battery that charges above this is unsuitable.</p>
-					<h3>2. Regulated 5 V and common ground</h3>
-					<p>Use a regulated 5 V buck converter with enough current for the ESP32, amplifier and motor-driver logic. Verify its output before connecting the electronics. Supply the ESP32 through USB-C. Split the same converter's 5 V output to amplifier VIN and IBT-2 VCC, preferably at the supply rather than routing amplifier power through the ESP32 board.</p>
-					<p>Join ESP32 GND, amplifier GND, IBT-2 logic GND and converter negative to a common ground. With a non-isolated buck converter, this is also battery negative. Keep the high-current battery/motor wiring out of the ESP32 ground wiring. Never apply battery voltage to the ESP32 or amplifier.</p>
-					<p>When programming from a computer, disconnect the converter's USB-C supply first. Avoid connecting two independent 5 V supplies together unless your specific board provides suitable power isolation.</p>
-					<h3>3. Motor driver</h3>
-					<div class="table-wrap">
-						<table>
-							<thead>
-								<tr>
-									<th>IBT-2 connection</th>
-									<th>Connect to</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr>
-									<td>B+</td>
-									<td>Switched, fused battery positive</td>
-								</tr>
-								<tr>
-									<td>B−</td>
-									<td>Battery negative</td>
-								</tr>
-								<tr>
-									<td>M+ and M−</td>
-									<td>The motor's two wires</td>
-								</tr>
-								<tr>
-									<td>VCC</td>
-									<td>Regulated 5 V</td>
-								</tr>
-								<tr>
-									<td>GND</td>
-									<td>Common ground</td>
-								</tr>
-								<tr>
-									<td>RPWM</td>
-									<td>GPIO 6</td>
-								</tr>
-								<tr>
-									<td>LPWM</td>
-									<td>GPIO 7</td>
-								</tr>
-								<tr>
-									<td>R_EN</td>
-									<td>GPIO 4</td>
-								</tr>
-								<tr>
-									<td>L_EN</td>
-									<td>GPIO 5</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-					<p>The motor must be isolated from track pickups and any other motor controller. If direction is reversed, disconnect power and swap the two motor wires. R_IS and L_IS are not used by this configuration.</p>
-					<h3>4. Amplifier and speaker</h3>
-					<div class="table-wrap">
-						<table>
-							<thead>
-								<tr>
-									<th>MAX98357A connection</th>
-									<th>Connect to</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr>
-									<td>VIN</td>
-									<td>Regulated 5 V</td>
-								</tr>
-								<tr>
-									<td>GND</td>
-									<td>Common ground</td>
-								</tr>
-								<tr>
-									<td>BCLK</td>
-									<td>GPIO 12</td>
-								</tr>
-								<tr>
-									<td>LRC / LRCLK</td>
-									<td>GPIO 13</td>
-								</tr>
-								<tr>
-									<td>DIN</td>
-									<td>GPIO 14</td>
-								</tr>
-								<tr>
-									<td>Speaker + and −</td>
-									<td>Speaker's two terminals</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-					<p>Use a speaker with impedance and power rating appropriate for the amplifier module. Connect it only across the amplifier's speaker outputs. Neither speaker terminal connects to ground. For breakout-specific GAIN or shutdown pins, follow the instructions supplied with that module.</p>
-					<h3>5. Front and rear lights</h3>
-					<div class="table-wrap">
-						<table>
-							<thead>
-								<tr>
-									<th>Light</th>
-									<th>Connection</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr>
-									<td>Front headlight</td>
-									<td>GPIO 10 → series resistor → LED anode (+)</td>
-								</tr>
-								<tr>
-									<td>Rear headlight</td>
-									<td>GPIO 11 → series resistor → LED anode (+)</td>
-								</tr>
-								<tr>
-									<td>Each LED cathode (−)</td>
-									<td>Common ground</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-					<p>
-						Bare LEDs require a suitable series resistor for each independently
-						powered color. LED modules with built-in current limiting do not
-						need an additional resistor when used at their rated voltage.
-					</p>
-					<p>
-						For red/green dual-color LEDs, 220 Ω for red and 100 Ω for green
-						may be suitable at 3.3 V. Check the LED specifications and GPIO
-						current limits before choosing resistor values.
-					</p>
-					<p>
-						Higher-current LEDs and lamps require a transistor or MOSFET
-						driver and a correctly rated supply. Do not power them directly
-						from an ESP32 GPIO.
-					</p>
-					<h3>Additional electrical functions</h3>
-					<p>GPIO 17, 18, 21 and 47 are the recommended accessory outputs for this board configuration. Assign them through Functions → Add Function → Lights/Electrical. They are 3.3 V control signals: smoke heaters, fans, high-power lights and other loads need an appropriate external driver. Do not connect these loads directly to a GPIO.</p>
-					<h3>First power-on</h3>
-					<p>Check polarity, common grounds and the regulated 5 V supply. Test the controller and sound first with motor power disconnected. Then test motor direction with the locomotive securely supported and wheels clear. Keep the emergency stop accessible.</p>
-					<p><a href="firmware.html">Install firmware</a> · <a href="sound-packs.html">Prepare a sound pack</a></p>
-				</main>
-			</div>
-			<footer>ArduRail · Evan Greis</footer>
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Wiring | ArduRail</title>
+	<link rel="stylesheet" href="style.css">
+	<style>
+		figure {
+			margin: 1em 0;
+		}
+
+		figure img {
+			display: block;
+			width: 100%;
+			height: auto;
+			border: 1px solid #ccc;
+		}
+
+		figcaption {
+			font-size: .9em;
+			margin-top: .5em;
+		}
+
+		.table-wrap {
+			overflow-x: auto;
+		}
+
+		table {
+			border-collapse: collapse;
+			width: 100%;
+			margin: 1em 0;
+		}
+
+		th,
+		td {
+			border: 1px solid #ccc;
+			padding: .5em;
+			text-align: left;
+		}
+
+		.note {
+			border-left: 3px solid #555;
+			padding: .7em 1em;
+			background: #f5f5f5;
+		}
+	</style>
+</head>
+
+<body>
+	<div id="wrapper">
+		<header>
+			<h1>ArduRail</h1>
+			<p>Locomotive control and sound</p>
+		</header>
+		<div class="content">
+			<nav aria-label="Main navigation">
+				<ul>
+					<li><a href="index.html">Home</a></li>
+					<li><a href="windows.html">Windows</a></li>
+					<li><a href="android.html">Android</a></li>
+					<li><a href="firmware.html">ESP32 firmware</a></li>
+					<li><a href="sound-packs.html">Sound Packs</a></li>
+					<li><a href="wiring.html" aria-current="page">Wiring</a></li>
+					<li><a href="https://github.com/AverageRPGCharacter/ArduRail">GitHub</a></li>
+				</ul>
+			</nav>
+			<main>
+				<h2>Wiring</h2>
+				<p>This guide uses the ArduRail ESP32-S3-CAM configuration, an IBT-2 motor driver and a MAX98357A I2S
+					amplifier. GPIO numbers refer to the board's pin labels, not physical pin positions. The camera must
+					be disconnected for this configuration.</p>
+				<figure>
+					<a id="diagram-link" href="images/PMT-Wiring-Diagram.jpg"><img id="wiring-diagram"
+							src="images/PMT-Wiring-Diagram.jpg"
+							alt="ArduRail wiring diagram showing the battery, on/off switch, 5 V converter, ESP32-S3, IBT-2 motor driver, amplifier, speaker and headlights."></a>
+					<figcaption>Click the diagram to open the full-size image. Follow the connection tables and
+						corrections below when assembling the circuit.</figcaption>
+				</figure>
+				<p class="note"><strong>Diagram corrections:</strong> The small box attached to M+ and M− represents the
+					motor. Each bare LED needs its own series resistor, although these are not drawn. I didn't on my
+					warm white LEDS but on Red/Green LEDS I did. It will be explained eventually. Add a suitable battery
+					fuse close to battery positive, though I have not on my models.</p>
+				<h3>1. Battery and on/off switch</h3>
+				<p>Disconnect the battery before wiring. Connect battery positive through a fuse and a DC-rated on/off
+					switch. After the switch, split positive to IBT-2 B+ and the buck converter's positive input. This
+					lets the switch turn off both the motor supply and electronics. Select the fuse, switch and wire
+					size for the locomotive's current requirements.</p>
+				<p>Connect battery negative to IBT-2 B− and the converter's negative input. Check the battery's fully
+					charged voltage, the motor rating and the converter's input rating. The BTS7960 operating limit is
+					27.5 V; a nominal 24 V battery that charges above this is unsuitable.</p>
+				<h3>2. Regulated 5 V and common ground</h3>
+				<p>Use a regulated 5 V buck converter with enough current for the ESP32, amplifier and motor-driver
+					logic. Verify its output before connecting the electronics. Supply the ESP32 through USB-C. Split
+					the same converter's 5 V output to amplifier VIN and IBT-2 VCC, preferably at the supply rather than
+					routing amplifier power through the ESP32 board.</p>
+				<p>Join ESP32 GND, amplifier GND, IBT-2 logic GND and converter negative to a common ground. With a
+					non-isolated buck converter, this is also battery negative. Keep the high-current battery/motor
+					wiring out of the ESP32 ground wiring. Never apply battery voltage to the ESP32 or amplifier.</p>
+				<p>When programming from a computer, disconnect the converter's USB-C supply first. Avoid connecting two
+					independent 5 V supplies together unless your specific board provides suitable power isolation.</p>
+				<h3>3. Motor driver</h3>
+				<div class="table-wrap">
+					<table>
+						<thead>
+							<tr>
+								<th>IBT-2 connection</th>
+								<th>Connect to</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>B+</td>
+								<td>Switched, fused battery positive</td>
+							</tr>
+							<tr>
+								<td>B−</td>
+								<td>Battery negative</td>
+							</tr>
+							<tr>
+								<td>M+ and M−</td>
+								<td>The motor's two wires</td>
+							</tr>
+							<tr>
+								<td>VCC</td>
+								<td>Regulated 5 V</td>
+							</tr>
+							<tr>
+								<td>GND</td>
+								<td>Common ground</td>
+							</tr>
+							<tr>
+								<td>RPWM</td>
+								<td>GPIO 6</td>
+							</tr>
+							<tr>
+								<td>LPWM</td>
+								<td>GPIO 7</td>
+							</tr>
+							<tr>
+								<td>R_EN</td>
+								<td>GPIO 4</td>
+							</tr>
+							<tr>
+								<td>L_EN</td>
+								<td>GPIO 5</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<p>The motor must be isolated from track pickups and any other motor controller. If direction is
+					reversed, disconnect power and swap the two motor wires. R_IS and L_IS are not used by this
+					configuration.</p>
+				<h3>4. Amplifier and speaker</h3>
+				<div class="table-wrap">
+					<table>
+						<thead>
+							<tr>
+								<th>MAX98357A connection</th>
+								<th>Connect to</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>VIN</td>
+								<td>Regulated 5 V</td>
+							</tr>
+							<tr>
+								<td>GND</td>
+								<td>Common ground</td>
+							</tr>
+							<tr>
+								<td>BCLK</td>
+								<td>GPIO 12</td>
+							</tr>
+							<tr>
+								<td>LRC / LRCLK</td>
+								<td>GPIO 13</td>
+							</tr>
+							<tr>
+								<td>DIN</td>
+								<td>GPIO 14</td>
+							</tr>
+							<tr>
+								<td>Speaker + and −</td>
+								<td>Speaker's two terminals</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<p>Use a speaker with impedance and power rating appropriate for the amplifier module. Connect it only
+					across the amplifier's speaker outputs. Neither speaker terminal connects to ground. For
+					breakout-specific GAIN or shutdown pins, follow the instructions supplied with that module.</p>
+				<h3>5. Front and rear lights</h3>
+				<div class="table-wrap">
+					<table>
+						<thead>
+							<tr>
+								<th>Light</th>
+								<th>Connection</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Front headlight</td>
+								<td>GPIO 10 → series resistor → LED anode (+)</td>
+							</tr>
+							<tr>
+								<td>Rear headlight</td>
+								<td>GPIO 11 → series resistor → LED anode (+)</td>
+							</tr>
+							<tr>
+								<td>Each LED cathode (−)</td>
+								<td>Common ground</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<p>
+					Bare LEDs require a suitable series resistor for each independently
+					powered color. LED modules with built-in current limiting do not
+					need an additional resistor when used at their rated voltage.
+				</p>
+				<p>
+					For red/green dual-color LEDs, 220 Ω for red and 100 Ω for green
+					may be suitable at 3.3 V. Check the LED specifications and GPIO
+					current limits before choosing resistor values.
+				</p>
+				<p>
+					Higher-current LEDs and lamps require a transistor or MOSFET
+					driver and a correctly rated supply. Do not power them directly
+					from an ESP32 GPIO.
+				</p>
+				<h3>Additional electrical functions</h3>
+				<p>GPIO 17, 18, 21 and 47 are the recommended accessory outputs for this board configuration. Assign
+					them through Functions → Add Function → Lights/Electrical. They are 3.3 V control signals: smoke
+					heaters, fans, high-power lights and other loads need an appropriate external driver. Do not connect
+					these loads directly to a GPIO.</p>
+				<h3>First power-on</h3>
+				<p>Check polarity, common grounds and the regulated 5 V supply. Test the controller and sound first with
+					motor power disconnected. Then test motor direction with the locomotive securely supported and
+					wheels clear. Keep the emergency stop accessible.</p>
+				<p><a href="firmware.html">Install firmware</a> · <a href="sound-packs.html">Prepare a sound pack</a>
+				</p>
+			</main>
 		</div>
-		<script>
-			const finalDiagram = new Image();
-			finalDiagram.onload = () => {
-			  document.getElementById('wiring-diagram').src = finalDiagram.src;
-			  document.getElementById('diagram-link').href = finalDiagram.src;
-			};
-			finalDiagram.src = 'images/wiring-diagram.png';
-		</script>
-	</body>
+		<footer>ArduRail · Evan Greis</footer>
+	</div>
+	<script>
+		const finalDiagram = new Image();
+		finalDiagram.onload = () => {
+			document.getElementById('wiring-diagram').src = finalDiagram.src;
+			document.getElementById('diagram-link').href = finalDiagram.src;
+		};
+		finalDiagram.src = 'images/wiring-diagram.png';
+	</script>
+</body>
+
 </html>
