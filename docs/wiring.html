@@ -37,7 +37,7 @@
 					<h2>Wiring</h2>
 					<p>This guide uses the ArduRail ESP32-S3-CAM configuration, an IBT-2 motor driver and a MAX98357A I2S amplifier. GPIO numbers refer to the board's pin labels, not physical pin positions. The camera must be disconnected for this configuration.</p>
 					<figure>
-						<a id="diagram-link" href="images/PMT-Wiring-Diagram.jpg"><img id="wiring-diagram" src="images/PMT-Wiring-Diagram.jpg" alt="ArduRail wiring diagram showing the battery, on/off switch, 5 V converter, ESP32-S3, IBT-2 motor driver, amplifier, speaker and headlights."></a>
+						<a id="diagram-link" href="images/wiring-placeholder.webp"><img id="wiring-diagram" src="images/wiring-placeholder.webp" alt="ArduRail wiring diagram showing the battery, on/off switch, 5 V converter, ESP32-S3, IBT-2 motor driver, amplifier, speaker and headlights."></a>
 						<figcaption>Click the diagram to open the full-size image. Follow the connection tables and corrections below when assembling the circuit.</figcaption>
 					</figure>
 					<p class="note"><strong>Diagram corrections:</strong> the black battery line is Battery −. The small box attached to M+ and M− represents the motor. Each bare LED needs its own series resistor, although these are not drawn. Add a suitable battery fuse close to battery positive.</p>
@@ -161,7 +161,21 @@
 							</tbody>
 						</table>
 					</div>
-					<p>Use one resistor per bare LED. A 1 kΩ resistor is a conservative starting point for ordinary low-current indicator LEDs on a 3.3 V GPIO; brightness varies with the LED. Higher-current LEDs and lamps require a suitable transistor or MOSFET driver and their own correctly rated supply.</p>
+					<p>
+						Bare LEDs require a suitable series resistor for each independently
+						powered color. LED modules with built-in current limiting do not
+						need an additional resistor when used at their rated voltage.
+					</p>
+					<p>
+						For red/green dual-color LEDs, 220 Ω for red and 100 Ω for green
+						may be suitable at 3.3 V. Check the LED specifications and GPIO
+						current limits before choosing resistor values.
+					</p>
+					<p>
+						Higher-current LEDs and lamps require a transistor or MOSFET
+						driver and a correctly rated supply. Do not power them directly
+						from an ESP32 GPIO.
+					</p>
 					<h3>Additional electrical functions</h3>
 					<p>GPIO 17, 18, 21 and 47 are the recommended accessory outputs for this board configuration. Assign them through Functions → Add Function → Lights/Electrical. They are 3.3 V control signals: smoke heaters, fans, high-power lights and other loads need an appropriate external driver. Do not connect these loads directly to a GPIO.</p>
 					<h3>First power-on</h3>
