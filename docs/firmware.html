@@ -1,1 +1,52 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ESP32 firmware | ArduRail</title><link rel="stylesheet" href="style.css"></head><body><div id="wrapper"><header><h1>ArduRail</h1><p>Locomotive control and sound</p></header><div class="content"><nav aria-label="Main navigation"><ul><li><a href="index.html">Home</a></li><li><a href="windows.html">Windows</a></li><li><a href="android.html">Android</a></li><li><a href="firmware.html" aria-current="page">ESP32 firmware</a></li><li><a href="sound-packs.html">Sound Packs</a></li><li><a href="https://github.com/AverageRPGCharacter/ArduRail">GitHub</a></li></ul></nav><main><h2>ESP32 firmware</h2><p>For the ArduRail ESP32-S3 configuration: 16 MB flash and 8 MB OPI PSRAM.</p><ol><li>Keep the locomotive stationary and disconnect motor power.</li><li>Connect the ESP32 to your computer with a USB data cable.</li><li>Close programs using its serial port.</li><li>Use desktop Chrome or Edge and select Install / Update.</li></ol><p>Leave <strong>Erase device</strong> unchecked for a normal update with the same partition layout. Selecting erase removes saved settings. The microSD card is separate.</p><p id="firmware-version" role="status">Loading firmware information…</p><esp-web-install-button manifest="firmware/manifest.json"><button slot="activate">Install / Update</button><span slot="unsupported">Open this page in desktop Chrome or Edge for USB installation.</span><span slot="not-allowed">USB installation needs the published HTTPS website.</span></esp-web-install-button><p id="load-status" role="status"></p><p><a href="https://github.com/AverageRPGCharacter/ArduRail/releases/latest/download/ArduRail-Firmware.zip">Download latest firmware files</a></p><h3>Connection help</h3><p>Use a data cable. If necessary, hold BOOT, press and release RESET, then release BOOT and retry. Press RESET after installation if needed.</p><p>No Arduino IDE is required. Prepare the microSD card using the <a href="sound-packs.html">sound-pack guide</a>.</p><script type="module" src="installer.js"></script></main></div><footer>ArduRail · Evan Greis</footer></div></body></html>
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>ESP32 firmware | ArduRail</title>
+		<link rel="stylesheet" href="style.css">
+	</head>
+	<body>
+		<div id="wrapper">
+			<header>
+				<h1>ArduRail</h1>
+				<p>Locomotive control and sound</p>
+			</header>
+			<div class="content">
+				<nav aria-label="Main navigation">
+					<ul>
+						<li><a href="index.html">Home</a></li>
+						<li><a href="windows.html">Windows</a></li>
+						<li><a href="android.html">Android</a></li>
+						<li><a href="firmware.html" aria-current="page">ESP32 firmware</a></li>
+						<li><a href="sound-packs.html">Sound Packs</a></li>
+						<li><a href="wiring.html">Wiring</a></li>
+						<li><a href="https://github.com/AverageRPGCharacter/ArduRail">GitHub</a></li>
+					</ul>
+				</nav>
+				<main>
+					<h2>ESP32 firmware</h2>
+					<p>For the ArduRail ESP32-S3 configuration: 16 MB flash and 8 MB OPI PSRAM.</p>
+					<ol>
+						<li>Keep the locomotive stationary and disconnect motor power.</li>
+						<li>Connect the ESP32 to your computer with a USB data cable.</li>
+						<li>Close programs using its serial port.</li>
+						<li>Use desktop Chrome or Edge and select Install / Update.</li>
+					</ol>
+					<p>Leave <strong>Erase device</strong> unchecked for a normal update with the same partition layout. Selecting erase removes saved settings. The microSD card is separate.</p>
+					<p id="firmware-version" role="status">Loading firmware information…</p>
+					<esp-web-install-button manifest="firmware/manifest.json"><button slot="activate">Install / Update</button><span slot="unsupported">Open this page in desktop Chrome or Edge for USB installation.</span><span slot="not-allowed">USB installation needs the published HTTPS website.</span></esp-web-install-button>
+					<p id="load-status" role="status"></p>
+					<p><a href="https://github.com/AverageRPGCharacter/ArduRail/releases/latest/download/ArduRail-Firmware.zip">Download latest firmware files</a></p>
+					<h3>Connection help</h3>
+					<p>Use a data cable. If necessary, hold BOOT, press and release RESET, then release BOOT and retry. Press RESET after installation if needed.</p>
+					<p>No Arduino IDE is required. Prepare the microSD card using the <a href="sound-packs.html">sound-pack guide</a>.</p>
+					<script type="module" src="installer.js">
+
+					</script>
+				</main>
+			</div>
+			<footer>ArduRail · Evan Greis</footer>
+		</div>
+	</body>
+</html>
