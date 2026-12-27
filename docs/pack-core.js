@@ -16,7 +16,13 @@
 		['blower', 'Blower', true, true],
 		['injector', 'Injector', true, true],
 		['waterFill', 'Water Fill', true, true],
-		['coalLoad', 'Coal Loading', true, true]
+		['coalLoad', 'Coal Loading', true, true],
+		['ashDump', 'Ash Dump', true, true],
+		['radiatorFan', 'Radiator Fan', true, false],
+		['airLetOff', 'Short Air Let-Off', false, false],
+		['compressor', 'Air Compressor', true, false],
+		['spitterValve', 'Spitter Valve', true, false],
+		['shutters', 'Shutters', false, false]
 	];
 	const sets = [
 		['horn', 'Horn/Whistle', true, false],
@@ -35,7 +41,7 @@
 	}
 	for (const [id, label, , steam] of sets) {
 		for (const phase of ['start', 'body', 'end']) {
-			slots.push({ id: id + phase, label: label + ' ' + phase, folder: id, steam });
+			slots.push({ id: id + phase, label: label + ' ' + phase, folder: effects.some(effect => effect[0] === id) ? 'effects/' + id : id, steam });
 		}
 	}
 	for (const id of ['startup', 'shutdown', 'apply', 'release']) {
@@ -167,8 +173,8 @@
 		const json = JSON.stringify(pack, null, '\t') + '\n';
 		if (new TextEncoder().encode(json).length > 65536) throw Error('Manifest exceeds 64 KiB.');
 		entries.unshift({ path: 'audio/manifest.json', blob: new Blob([json], { type: 'application/json' }) });
-		entries.push({ path: 'custom/', blob: new Blob([]) });
-		entries.push({ path: 'READ-ME.txt', blob: new Blob(['Copy audio and custom to the microSD root. Preserve existing custom recordings. Restart the locomotive after inserting the card.\n']) });
+		entries.push({ path: 'audio/custom/', blob: new Blob([]) });
+		entries.push({ path: 'READ-ME.txt', blob: new Blob(['Copy the audio folder to the microSD root. Preserve existing recordings in audio/custom/. Restart the locomotive after inserting the card.\n']) });
 		return { pack, entries, total };
 	}
 

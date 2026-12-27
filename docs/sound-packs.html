@@ -49,8 +49,9 @@
 audio/notch/idle-1.wav
 audio/horn/hornbody-1.wav
 audio/bell/bellbody-1.wav
-custom/</pre>
-				<p>Copy the exported audio and custom folders onto the microSD root. Do not nest them inside another
+audio/effects/compressor/compressorbody-1.wav
+audio/custom/</pre>
+				<p>Copy the exported audio folder onto the microSD root. Do not nest them inside another
 					pack folder. Preserve existing custom recordings. Only one active pack is loaded.</p>
 				<h3>Simple Playback</h3>
 				<p>A single recording can play once or repeat. A start / middle / end set plays its start once, repeats
@@ -65,13 +66,23 @@ custom/</pre>
 					in selection order. Adjust Maximum Chuffs Per Second in locomotive Settings. Diesel uses idle and
 					notch loops with optional upward/downward transition recordings.</p>
 				<h3>Extra Functions</h3>
-				<p>Put personal WAV files in <strong>/custom</strong> on the card. Connect the app, open Functions → Add
+				<p>Put personal WAV files in <strong>/audio/custom/</strong> on the card. Connect the app, open Functions → Add
 					Function, select Audio and choose the files. A single recording uses the middle/body selection. A
 					repeating set can also have optional start and end recordings. Custom audio must use the same WAV
 					format.</p>
-				<p>The maker supports coupling, sanding and Steam accessories including air pumps, boiler steam, water
-					fill and coal loading. Water Fill and Coal Loading are manual functions. Configure supported
-					automatic events and individual volumes in the locomotive app.</p>
+				<h3>Standard Effects</h3>
+				<p>The maker supports coupling, sanding, Radiator Fan, Short Air Let-Off, Air Compressor, Spitter
+					Valve and Shutters. Steam accessories include air pumps, cylinder cocks, safety and drain valves,
+					blowdown, coal shoveling / oil burner, boiler steam, blower, injector, Water Fill, Coal Loading
+					and Ash Dump. Water Fill, Coal Loading and Ash Dump are manual functions.</p>
+				<p>Standard effects export under <strong>audio/effects/&lt;effect-id&gt;/</strong> and do not use
+					custom-function slots. Short Air Let-Off and Shutters are one-shot sounds. Missing optional
+					effects remain greyed out in the throttle. Configure supported automatic events and individual
+					volumes in the locomotive app.</p>
+				<p>The expanded standard effects require firmware 0.30.6 or newer and current throttle apps.
+					Older saved maker projects still open. Export again when adding standard effects; existing SD
+					files and custom definitions are not converted automatically. Back up the card and preserve
+					your audio/custom recordings when replacing a pack.</p>
 				<h3>Testing</h3>
 				<p>Safely eject the card, insert it with power off, then restart the locomotive. Connect the app and
 					test each sound at a low master volume. If a pack will not load, check the serial log, exact

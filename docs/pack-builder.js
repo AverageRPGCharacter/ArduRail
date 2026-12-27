@@ -202,10 +202,22 @@ function render() {
 	const help = document.createElement('p');
 	help.textContent = 'Choose one to eight individual chuffs per speed band. Chuffs play in selection order. Missing faster bands reuse Low Speed. Adjust chuff rate in the locomotive app.';
 	steam.append(help, fileRow('low', 'Low Speed — Required'), fileRow('medium', 'Medium Speed — Optional'), fileRow('high', 'High Speed — Optional'));
+	const effects = section(fields, 'standard-effects', 'Standard Effects — Optional');
+	const effectsHelp = document.createElement('p');
+	effectsHelp.textContent = 'Choose an effect below to add a single recording or a Start / Middle / End set. Standard effects are saved under audio/effects/ and do not use custom-function slots. Steam-only effects appear when Steam is selected. Missing optional effects stay greyed out in the throttle.';
+	effects.append(effectsHelp);
+	effects.remove();
 	for (const [id, label, canLoop, steamOnly] of PackCore.sets) {
 		const required = id === 'horn' || id === 'bell';
-		const box = section(fields, 'set-' + id, label + (required ? ' — Required' : ' — Optional'), !required && id !== 'dynamo');
+		const standard = PackCore.effects.some(effect => effect[0] === id);
+		if (standard && !effects.isConnected) fields.append(effects);
+		const box = section(standard ? effects : fields, 'set-' + id, label + (required ? ' — Required' : ' — Optional'), !required && id !== 'dynamo');
 		if (steamOnly) box.dataset.steam = 'true';
+		if (['waterFill', 'coalLoad', 'ashDump'].includes(id)) {
+			const note = document.createElement('p');
+			note.textContent = 'Manual servicing function. This effect does not run as an automatic ambient event.';
+			box.append(note);
+		}
 		if (canLoop) {
 			const label = document.createElement('label'), input = document.createElement('input');
 			input.type = 'checkbox';
@@ -276,8 +288,11 @@ async function openProject(file) {
 	next.name = meta.name;
 	next.type = meta.type;
 	for (const [id] of PackCore.sets) {
-		if (typeof meta.repeat[id] !== 'boolean') throw Error('Invalid project repeat setting.');
-		next.repeat[id] = meta.repeat[id];
+		// Older projects omit effects added after they were saved; retain their defaults.
+		if (Object.prototype.hasOwnProperty.call(meta.repeat, id)) {
+			if (typeof meta.repeat[id] !== 'boolean') throw Error('Invalid project repeat setting.');
+			next.repeat[id] = meta.repeat[id];
+		}
 	}
 	for (const slot of PackCore.slots) {
 		const files = meta.files[slot.id] || [];
@@ -324,7 +339,7 @@ el('export-pack').addEventListener('click', () => operation(async () => {
 	message('Validating recordings and creating ZIP…');
 	const { pack, entries, total } = await PackCore.build(state);
 	download(await PackArchive.create(entries), filename() + '-Sound-Pack.zip');
-	message('Exported ' + pack.assets.length + ' recordings (' + (total / 1048576).toFixed(1) + ' MiB). Copy audio and custom to the microSD root. Save Project separately to keep editable selections.');
+	message('Exported ' + pack.assets.length + ' recordings (' + (total / 1048576).toFixed(1) + ' MiB). Copy the audio folder to the microSD root; preserve existing audio/custom recordings. Save Project separately to keep editable selections.');
 }));
 el('validate-pack').addEventListener('click', () => operation(async () => {
 	const { pack } = await PackCore.build(state);

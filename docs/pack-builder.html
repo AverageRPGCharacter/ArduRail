@@ -56,11 +56,10 @@
 							optional.</li>
 						<li>Add Diesel notch loops or Steam chuffs. Steam requires at least one Low Speed chuff. Missing
 							Diesel notches reuse idle.</li>
-						<li>Add optional accessories, engine start/stop and brakes.</li>
+						<li>Add optional Standard Effects, engine start/stop and brakes.</li>
 						<li>Use Play or Play Full Sequence to preview at 25% volume. Repeating sequences continue until
 							Release Preview; Stop Preview stops immediately.</li>
-						<li>Validate and Export Sound Pack ZIP. Extract its audio and custom folders onto the microSD
-							root. Preserve your existing custom recordings.</li>
+						<li>Validate and Export Sound Pack ZIP. Extract its audio folder onto the microSD root. Preserve your existing custom recordings.</li>
 						<li>Save Project to keep an editable ZIP containing every selected original recording. Open
 							Project restores it without selecting files again. An SD sound pack ZIP is a separate
 							export.</li>
@@ -69,9 +68,12 @@
 						takes the ending. Steam start/stop recordings control background sound; chuffs follow motion
 						separately. Without a Steam background recording, export your own silent WAV from an audio
 						editor.</p>
-					<p>Coupler, Coupling and Uncoupling are one-shot sounds. Water Fill and Coal Loading are manual
+					<p>Coupler, Coupling and Uncoupling are one-shot sounds. Water Fill, Coal Loading and Ash Dump are manual
 						functions. Other supported accessory automation and per-sound volume can be adjusted in the
 						locomotive app.</p>
+					<p>Standard Effects include Radiator Fan, Short Air Let-Off, Air Compressor, Spitter Valve,
+						Shutters and Steam-only Ash Dump. Recordings export under audio/effects/ and do not use
+						custom-function slots. Personal recordings belong in audio/custom/.</p>
 				</details>
 				<div class="preview-toolbar" role="region" aria-label="Audio Preview">
 					<button id="release-preview" type="button">Release Preview</button>
@@ -86,8 +88,8 @@
 				<p id="result" role="status" aria-live="polite">Choose your recordings to begin.</p>
 				<p><a href="sound-packs.html">Read the Sound Pack Guide</a></p>
 				<script src="pack-archive.js" defer="defer"></script>
-				<script src="pack-core.js" defer="defer"></script>
-				<script src="pack-builder.js" defer="defer"></script>
+				<script src="pack-core.js?v=20261227" defer="defer"></script>
+				<script src="pack-builder.js?v=20261227" defer="defer"></script>
 			</main>
 		</div>
 		<footer>ArduRail · Evan Greis</footer>
