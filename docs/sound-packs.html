@@ -28,7 +28,7 @@
 				</ul>
 			</nav>
 			<main>
-				<h2>Create a Sound Pack</h2>
+				<h2>Create a Sound Pack and other Functions</h2>
 				<p>A pack contains your WAV recordings and an audio/manifest.json file that assigns them to locomotive
 					functions. There are no required recording names: the manifest connects each file to its job.</p>
 				<h3>1. Prepare Your Recordings</h3>
@@ -88,6 +88,25 @@ audio/custom/</pre>
 					test each sound at a low master volume. If a pack will not load, check the serial log, exact
 					filenames, WAV format and manifest location. Changing packs may change pack-specific saved function
 					settings. Normal firmware updates do not require replacing the pack.</p>
+				<h3>Linked Electrical Outputs</h3>
+				<p>One custom function can control multiple GPIO pins. In the Windows or Android app, open
+					<strong>Functions → Add Function → Lights/Electrical</strong>, then select
+					<strong>Add Linked Output</strong>.</p>
+				<p>Choose another GPIO and when it operates: <strong>Forward only</strong>,
+					<strong>Reverse only</strong>, or <strong>Both directions</strong>. Linked outputs share
+					the function’s button, brightness and electrical effect, while each pin follows its
+					own direction setting.</p>
+				<p>Available accessory pins, in menu order:
+					<strong>17, 18, 21, 47, 1, 41, 42, 8, 9, 15, 16</strong>.
+					GPIO <strong>10 and 11</strong> remain dedicated to the front and rear headlights.
+					Disconnect the camera when using camera-shared pins. GPIO41/42 cannot also be used
+					for external JTAG debugging.</p>
+				<p>Up to <strong>six accessory outputs</strong> can use PWM dimming or smooth effects
+					simultaneously. Full-brightness solid and on/off flashing outputs can use all
+					eleven accessory pins.</p>
+				<p>Requires <strong>firmware 0.30.8</strong> together with the updated
+					<strong>Windows 0.9.7</strong> or <strong>Android 0.9.6 build 28</strong> app.
+					After applying and saving function changes, power cycle the locomotive to load them.</p>
 			</main>
 		</div>
 		<footer>ArduRail · Evan Greis</footer>
