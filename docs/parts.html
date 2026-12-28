@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Parts List | ArduRail</title>
+	<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+	<div id="wrapper">
+		<header>
+			<h1>ArduRail</h1>
+			<p>Train Control, Made Simple</p>
+		</header>
+		<div class="content">
+			<nav aria-label="Main navigation">
+				<ul>
+					<li><a href="index.html">Home</a></li>
+					<li><a href="windows.html">Windows</a></li>
+					<li><a href="android.html">Android</a></li>
+					<li><a href="firmware.html">ESP32 Firmware</a></li>
+					<li><a href="sound-packs.html">Sound Packs</a></li>
+					<li><a href="pack-builder.html">Sound Pack Maker</a></li>
+					<li><a href="wiring.html">Wiring</a></li>
+					<li><a href="parts.html" aria-current="page">Parts List</a></li>
+					<li><a href="https://github.com/AverageRPGCharacter/ArduRail">GitHub</a></li>
+				</ul>
+			</nav>
+			<main>
+				<h2>Parts List</h2>
+				<p>Parts and component links for an ArduRail build. Choose one of the two speaker options below.
+					See the <a href="wiring.html">Wiring page</a> for how the components connect.</p>
+				<table>
+					<thead>
+						<tr>
+							<th scope="col">Part</th>
+							<th scope="col">Use and Notes</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row"><a href="https://a.co/d/01Dt4yqd" target="_blank" rel="noopener noreferrer">ESP32-S3-CAM</a></th>
+							<td>The main controller, chosen for its onboard microSD card slot. Select the N16R8
+								configuration for the current firmware: 16 MB flash and 8 MB PSRAM.</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="https://a.co/d/0iSs8IGg" target="_blank" rel="noopener noreferrer">MicroSD Card</a></th>
+							<td>Stores the locomotive sound pack. See the <a href="sound-packs.html">Sound Pack Guide</a>
+								for the audio folder and file setup.</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="https://a.co/d/08NbePx5" target="_blank" rel="noopener noreferrer">Motor Driver Pack</a></th>
+							<td>Motor drivers for the traction motor. Builder's note: faulty boards have occasionally
+								been encountered. If a board's colour looks different from the others, inspect and test
+								it before installation. Colour alone is not a reliable way to identify a faulty board.</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="https://a.co/d/09qh82AV" target="_blank" rel="noopener noreferrer">I²S Audio Amplifier</a></th>
+							<td>Connects the ESP32's digital audio output to the speaker. <strong>Requires soldering.</strong></td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="https://a.co/d/02tAsrIO" target="_blank" rel="noopener noreferrer">Speaker Option 1</a></th>
+							<td>First speaker recommendation. Choose the option that fits your locomotive.</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="https://a.co/d/0bplH8cF" target="_blank" rel="noopener noreferrer">Speaker Option 2</a></th>
+							<td>Second speaker recommendation. An alternative to Option 1; you do not need both.</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="https://a.co/d/0aFrhZ5K" target="_blank" rel="noopener noreferrer">Red and Black Female-to-Female Wires</a></th>
+							<td>For splicing the 5 V and ground connections between the low-voltage components.</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="https://a.co/d/0eP1A3YS" target="_blank" rel="noopener noreferrer">General Component Wires</a></th>
+							<td>For component and signal connections. Battery and motor leads need wiring rated for
+								their current; do not assume small jumper wires are suitable for those connections.</td>
+						</tr>
+						<tr>
+							<th scope="row"><a href="https://a.co/d/0hWejsVp" target="_blank" rel="noopener noreferrer">Bare LEDs</a></th>
+							<td>For headlights, marker lights and optional lighting. Bare LEDs need suitable current
+								limiting, such as a series resistor or a current-regulated driver.</td>
+						</tr>
+					</tbody>
+				</table>
+				<h3>Power and Assembly</h3>
+				<p>The wiring diagram also uses a suitable battery, on/off switch and regulated 5 V buck converter.
+					Those parts are not linked in this list. The amplifier connections require soldering.</p>
+			</main>
+		</div>
+		<footer>ArduRail · Evan Greis</footer>
+	</div>
+</body>
+
+</html>
